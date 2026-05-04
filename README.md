@@ -1,2 +1,2 @@
 # Cosmic-Strike
-terminal shooter game
+Terminal shooter game
