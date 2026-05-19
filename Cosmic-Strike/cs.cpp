@@ -77,7 +77,7 @@ struct Stats {
     int damageDealer(int defen) {
         // if(defen < atk) {
             //return atk * ((100.0f) / (100 + defen));
-        // }else{
+        // }else{s
             return 15;
         // }
     }
@@ -442,14 +442,17 @@ std::vector <Enemy*> enemyMaker(std::vector <std::vector <int>>& enemyData, cons
 
 void Delete(std::vector<Enemy*>& aliveEnemies, std::vector<Enemy*>& deadEnemies, std::vector<Ship*>& ships, Boss* boss) {
     for(int i = 0; i < aliveEnemies.size(); i++) {
+        aliveEnemies[i] = NULL;
         delete aliveEnemies[i];
     }
 
     for(int i = 0; i < deadEnemies.size(); i++) {
+        deadEnemies[i] = NULL;
         delete deadEnemies[i];
     }
 
     for(int i = 0; i < ships.size(); i++) {
+        ships[i] = NULL;
         delete ships[i];
     }
 
@@ -619,7 +622,6 @@ int gameRunner(std::vector<Ship*>& ships, std::vector<Parts>& part, std::vector<
         frame.entityIterator(ships);
         frame.printGrid(part);
         if(ships[0]->userMovement() == 1 || (a_dead && (!aliveEnemies.empty() && deadEnemies.empty()))) return 0;
-        //std::cout << "Active: " << ships[0]->gun.active.size() << "Inactive:" << ships[0]->gun.inactive.size() << std::endl;
         Sleep(50);
         clearScreen();
         count++;
