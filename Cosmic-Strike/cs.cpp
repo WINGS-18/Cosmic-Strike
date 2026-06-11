@@ -8,15 +8,17 @@
 #include <list>
 #include <deque>
 
+using Entity = std::vector<std::vector<int>>;
 static const int height = 25;
 static const int width = 25;
+static const int xScale = 5;
 
 //returns the key which you pressed
 
 char keyGiver() {
     if(kbhit()){
-        char control=_getch();
-        return control;
+        char con = _getch();
+        return con;
     }else{
         return '\0';
     }
@@ -61,7 +63,7 @@ struct Stats {
 
     //gives the total stats by adding atk, def, hp from individual parts
 
-    void totalStats(std::vector <std::vector <int>> planeData, const std::vector<Parts>& part) {
+    void totalStats(const Entity& planeData, const std::vector<Parts>& part) {
         for(int i = 0; i < planeData.size(); i++){
             for(int j = 0; j < planeData[i].size(); j++){
                 hp += part[planeData[i][j]].healthPoints;
@@ -75,11 +77,11 @@ struct Stats {
     //counts damage dealt on current opponent or user
 
     int damageDealer(int defen) {
-        // if(defen < atk) {
-            //return atk * ((100.0f) / (100 + defen));
-        // }else{s
+        if(defen < atk) {
+            return atk * ((100.0f) / (100 + defen));
+        }else{
             return 15;
-        // }
+        }
     }
 
 };
@@ -113,7 +115,7 @@ public:
         inactive = std::move(bul);
     }
 
-    Bullet inactive_pop(int xCoordinate, int yCoordinate) {
+    Bullet inactive_pop(int& xCoordinate, int& yCoordinate) {
         if(!inactive.empty()) {
             //std::cout << "entered in IP" <<std::endl;
             Bullet b = inactive.front();
@@ -140,15 +142,15 @@ public:
         }
     }
 
-    void active_push(int xCoordinate, int yCoordinate) {
+    void active_push(int& xCoordinate, int& yCoordinate) {
         Bullet b = inactive_pop(xCoordinate, yCoordinate);
         if(b.val != 0) {
             active.push_back(b);
         }
     }
 
-    void bulletAdder(int xCoordinate, int yCoordinate) {
-        if(!inactive.empty()) {
+    void bulletAdder(int& xCoordinate, int& yCoordinate, char& key) {
+        if(key == ' ' && !inactive.empty()) {
             active_push(xCoordinate, yCoordinate);
         }else {
             inactive_push();
@@ -161,14 +163,14 @@ public:
 
 class Character {
 public:
-    std::vector <std::vector <int>> entity;     //holds the character layout info
+    Entity entity;     //holds the character layout info
     Stats base;         //base stats
     Stats current;      //current stats
     bool isAlive;
     int xCoordinate;
     int yCoordinate;
 
-    Character(std::vector <std::vector <int>> entity, Stats base, Stats current, bool isAlive,int xCoordinate, int yCoordinate){
+    Character(Entity entity, Stats base, Stats current, bool isAlive,int xCoordinate, int yCoordinate){
         this->entity = entity;
         this->base = base;
         this->current = current;
@@ -198,7 +200,7 @@ public:
         
     //checks characters hp and labels it as dead or alive
 
-    void charCondition(){
+    void deathCondition(){
         if(current.hp <= 0) isAlive = false;
     }
 
@@ -216,7 +218,7 @@ public:
     //inserts the enemies in the display grid
 
     void insertEntity(int (&grid)[height][width]) override {
-        int filler = xCoordinate * 5;   //tells where to start
+        int filler = xCoordinate * xScale;   //tells where to start
         for(int i = 0; i < entity[0].size(); i++) {
             grid[yCoordinate][filler + i] = entity[0][i];
         }
@@ -240,7 +242,7 @@ public:
     std::list <int> bullets;
     int cooldown;
 
-    Boss(std::vector <std::vector <int>> ent, Stats b, Stats curr, bool isAlive, std::list <int> bul, int cd, int x, int y) : Enemy(ent, b, curr, isAlive, x, y) {
+    Boss(Entity ent, Stats b, Stats curr, bool isAlive, std::list <int> bul, int cd, int x, int y) : Enemy(ent, b, curr, isAlive, x, y) {
         this->bullets = bul;
         this->cooldown = cd;
     }
@@ -291,7 +293,7 @@ class Ship : public Character {
 public:
     Gun gun;     //stores bullet data in it
 
-    Ship(std::vector <std::vector <int>> ent, Stats b, Stats curr, bool isAlive, Gun g, int x, int y) : Character(ent, b, curr, isAlive, x, y) {
+    Ship(Entity ent, Stats b, Stats curr, bool isAlive, Gun g, int x, int y) : Character(ent, b, curr, isAlive, x, y) {
         this->gun = g;
     }
 
@@ -311,14 +313,14 @@ public:
 
     void insertBullet(int (&grid)[height][width]) {
         for(const Bullet& b : gun.active) {
-            grid[b.y][(b.x * 5) + 2] = b.val;
+            grid[b.y][(b.x * xScale) + (entity[0].size() / 2)] = b.val;
         }
     }
 
     //inserts user plane into the display grid
 
     void insertEntity(int (&grid)[height][width]) override {
-        int filler = xCoordinate * 5;
+        int filler = xCoordinate * xScale;
         for(int i = 0; i < entity[0].size(); i++) {
             grid[yCoordinate][filler + i] = entity[0][i];
         }
@@ -327,21 +329,19 @@ public:
 
     //movement of the user
 
-    int userMovement() {
-        while(true) {
-            char spaceGiver = keyGiver(); //gets the pressed key
-            if(spaceGiver == 'e'){
+    int userMovement(char& key) { //gets the pressed key
+        std::cout << "enterd\n";
+            if(key == 'e'){
                 return 1;
             }else{
-                if(spaceGiver == 'a' && xCoordinate > 0){
+                if(key == 'a' && xCoordinate > 0){
                     xCoordinate -= 1;
-                }else if(spaceGiver == 'd' && xCoordinate < 5){
+                }else if(key == 'd' && xCoordinate < 5){
                     xCoordinate += 1;
                 }
                 return 0;
             }
             return 0;
-        }
     }
 };
 
@@ -431,7 +431,7 @@ std::string red() {
 
 //creates enemies and stores in in dead enemies vector as all enemies created are not alive
 
-std::vector <Enemy*> enemyMaker(std::vector <std::vector <int>>& enemyData, const std::vector<int>& randomPool, int vertical, Stats& base){
+std::vector <Enemy*> enemyMaker(Entity& enemyData, const std::vector<int>& randomPool, int vertical, Stats& base){
     std::vector<Enemy*> deadEnemies;
     for(int i = 0; i < randomPool.size(); i++){
         Enemy* e = new Enemy(enemyData, base, base, true, randomPool[i], vertical);
@@ -442,21 +442,25 @@ std::vector <Enemy*> enemyMaker(std::vector <std::vector <int>>& enemyData, cons
 
 void Delete(std::vector<Enemy*>& aliveEnemies, std::vector<Enemy*>& deadEnemies, std::vector<Ship*>& ships, Boss* boss) {
     for(int i = 0; i < aliveEnemies.size(); i++) {
-        aliveEnemies[i] = NULL;
         delete aliveEnemies[i];
+        aliveEnemies[i] = NULL;
+        
     }
 
     for(int i = 0; i < deadEnemies.size(); i++) {
-        deadEnemies[i] = NULL;
         delete deadEnemies[i];
+        deadEnemies[i] = NULL;
+        
     }
 
     for(int i = 0; i < ships.size(); i++) {
-        ships[i] = NULL;
         delete ships[i];
+        ships[i] = NULL;
+        
     }
 
     delete boss;
+    boss = NULL;
 }
 
 //detects the collision between enemies and user in multiple ways
@@ -471,11 +475,11 @@ bool collisionDetector(std::vector<Enemy*>& aliveEnemies, std::vector<Ship*>& sh
             }else if(!ships[0]->gun.active.empty()) {
                 for(const Bullet& b : ships[0]->gun.active) {
                     if(obj->xCoordinate == b.x && obj->yCoordinate == b.y) {
-                        for(int i = 0; i < 24 - b.y; i++){
+                        for(int i = 0; i < height - b.y - 1; i++){
                             ships[0]->gun.inactive_push();
                         }
                         ships[0]->gun.active_push(ships[0]->xCoordinate, ships[0]->yCoordinate);
-                        obj->charCondition();
+                        obj->deathCondition();
                         obj->HPReduction(ships[0]);
                         std::cout << "HP: " << obj->current.hp << "\t" << "SP: " << obj->current.sp << std::endl;
                         collision = true;
@@ -484,9 +488,9 @@ bool collisionDetector(std::vector<Enemy*>& aliveEnemies, std::vector<Ship*>& sh
             }
         }
     }
-    if(collision == false) {
-        ships[0]->gun.bulletAdder(ships[0]->xCoordinate, ships[0]->yCoordinate);
-    }
+    // if(collision == false) {
+    //     ships[0]->gun.bulletAdder(ships[0]->xCoordinate, ships[0]->yCoordinate, key);
+    // }
     return collision;
 }
 
@@ -509,12 +513,12 @@ void enemyUpdator(std::vector<Enemy*>& aliveEnemies){
     }
 }
 
-std::vector <Ship*> userMaker(std::vector <std::vector<int>>& userData, Stats& base, Gun bullets) {
+std::vector <Ship*> userMaker(Entity& userData, Stats& base, Gun bullets) {
     Ship* s = new Ship(userData, base, base, true, bullets, 0, 0);
     return {s};
 }
 
-Boss* bossMaker(std::vector <std::vector<int>>& bossData, Stats& base, std::list<int>& bullets) {
+Boss* bossMaker(Entity& bossData, Stats& base, std::list<int>& bullets) {
     Boss* b = new Boss(bossData, base, base, true, bullets, 20, 0, 0);
     return b;
 }
@@ -541,7 +545,7 @@ void showCursor() {
     std::cout << "\033[?25h";
 }
 
-Stats statsMaker(std::vector<Parts>& part, std::vector <std::vector<int>>& planeData) {
+Stats statsMaker(std::vector<Parts>& part, Entity& planeData) {
     Stats baseStats = {0, 0, 0, 0};
     baseStats.totalStats(planeData, part);
     return baseStats;
@@ -570,15 +574,15 @@ std::vector <Parts> createParts() {
     };
 }
 
-std::vector <std::vector <int>> userLayout() {
+Entity userLayout() {
     return {{1,2,0,4,5}};
 }
 
-std::vector <std::vector <int>> enemyLayout() {
+Entity enemyLayout() {
     return {{14,1,12,5,14}};
 }
 
-std::vector <std::vector <int>> bossLayout() {
+Entity bossLayout() {
     return {{14, 6, 12, 8, 14}, {1, 6, 7, 8, 5}, {14, 6, 14, 8, 14}};
 }
 
@@ -603,9 +607,12 @@ int gameRunner(std::vector<Ship*>& ships, std::vector<Parts>& part, std::vector<
     Enemy e;    //enemy object created to help with birth
     Enemy* obj = &e;
     while(true) {
+        std::cout << "x: " << ships[0]->xCoordinate << "\ty: " << ships[0]->yCoordinate << "\n";
         a_dead = true;
         frame.gridReset();
-        ships[0]->userMovement();
+        char key = keyGiver();
+        ships[0]->userMovement(key);
+        ships[0]->gun.bulletAdder(ships[0]->xCoordinate, ships[0]->yCoordinate, key);
         ships[0]->bulletMove();
         if(count == 10){
             if(!deadEnemies.empty()) enemyBirth(deadEnemies, aliveEnemies, obj);
@@ -621,7 +628,7 @@ int gameRunner(std::vector<Ship*>& ships, std::vector<Parts>& part, std::vector<
         statsDisplay(isCollided, ships[0]->current.hp, ships[0]->current.sp);
         frame.entityIterator(ships);
         frame.printGrid(part);
-        if(ships[0]->userMovement() == 1 || (a_dead && (!aliveEnemies.empty() && deadEnemies.empty()))) return 0;
+        if(ships[0]->userMovement(key) == 1 || (a_dead && (!aliveEnemies.empty() && deadEnemies.empty()))) return 0;
         Sleep(50);
         clearScreen();
         count++;
