@@ -3,6 +3,10 @@
 #include <windows.h>
 #include <string.h>
 
+const static int height = 30;
+const static int width = 30;
+
+//returns the pressed key
 char keyGiver() {
     if(kbhit()) {
         return _getch();
@@ -10,12 +14,13 @@ char keyGiver() {
     return'\0';
 }
 
-//handles directions
-
+// directions
 typedef enum {
     left, right, up, down
 } Direction;
 
+
+//snake component
 typedef struct Node{
     char val;
     struct Node* next;
@@ -25,20 +30,19 @@ typedef struct Node{
 } Node;
 
 //snake combo of nodes
-
 typedef struct {
     Node* head;
     Node* tail;
 } Snake;
 
-void node_init(Snake* snake, int x, int y, Direction d) {
+void node_init(Snake* snake, int x, int y, Direction d) {   //initializer
     snake->tail->x = x;
     snake->tail->y = y;
     snake->tail->d = d;
 }
 
-void snake_push_back(Snake* snake, char val) {
-    Node* newNode = (Node*) malloc(sizeof(Node));
+void snake_push_back(Snake* snake, char val) {  //increases the size of the snake when it eats
+    Node* newNode = (Node*) malloc(sizeof(Node));   //create new node
     newNode->val = val;
     newNode->next = NULL;
     newNode->prev = NULL;
@@ -55,7 +59,7 @@ void snake_push_back(Snake* snake, char val) {
     }
 }
 
-void snake_push_front(Snake* snake) {
+void snake_push_front(Snake* snake) {   //handles snake movement
     snake->head = snake->tail;
     snake->head->x = snake->tail->next->x;
     snake->head->y = snake->tail->next->y;
@@ -63,7 +67,7 @@ void snake_push_front(Snake* snake) {
     snake->tail = snake->tail->prev;
 }
 
-int snake_delete(Snake* snake) {
+int snake_delete(Snake* snake) {    //delete snake
     if(snake->head == NULL){
         return 0;
     }
@@ -82,7 +86,7 @@ int snake_delete(Snake* snake) {
     snake->tail = NULL;
 }
 
-void snake_coordinateChanger(Snake* snake) {
+void snake_coordinateChanger(Snake* snake) {    //changes the coordinates of direction of movement
     switch(snake->head->d) {
         case left:
             snake->head->x -= 1;
@@ -101,7 +105,7 @@ void snake_coordinateChanger(Snake* snake) {
     }
 }
 
-void node_directionChanger(Snake* snake, char key) {
+void node_directionChanger(Snake* snake, char key) {    //changes the direction of movement
     switch(key) {
         case 'w':
             if(snake->head->d != down)
@@ -124,15 +128,15 @@ void node_directionChanger(Snake* snake, char key) {
     }
 }
 
-typedef struct {
-    char grid[30][30];
+typedef struct {    //render frame
+    char grid[height][width];
 } Frame;
 
-void frame_gridReset(Frame* f) {
+void frame_gridReset(Frame* f) {    //resets the grid with blank spaces
     memset(f->grid, ' ', sizeof(f->grid));
 }
 
-void frame_nodeInsert(Frame* f, Snake* snake) {
+void frame_nodeInsert(Frame* f, Snake* snake) {     //inserts the snake into the grid
     Node* temp = NULL;
 
     while(temp != snake->head) {
@@ -144,26 +148,26 @@ void frame_nodeInsert(Frame* f, Snake* snake) {
     }
 }
 
-void frame_printGrid(Frame* f) {
-    for(int i = 0; i < 30; i++) {
-        for(int j = 0; j < 30; j++) {
+void frame_printGrid(Frame* f) {    //prints the grid
+    for(int i = 0; i < height; i++) {
+        for(int j = 0; j < width; j++) {
             printf(" %c", f->grid[i][j]);
         }
         printf("\n");
     }
 }
 
-void node_printer(Snake* snake) {
+void node_printer(Snake* snake) {   //prints coordinates of snakes nodes(trail use)
     printf("(%d , %d)", snake->head->x, snake->head->y);
     printf("    (%d , %d)", snake->head->next->x, snake->head->next->y);
     printf("    (%d , %d)\n", snake->tail->x, snake->tail->y);
 }
 
-void clearScreen() {
+void clearScreen() {    //clears the screen
     printf("\033[2J\033[H");
 }
 
-int gameRunner(Snake* snake, Frame* f) {
+int gameRunner(Snake* snake, Frame* f) {    //game loop
     char key;
     while(1) {
         //node_printer(snake);
